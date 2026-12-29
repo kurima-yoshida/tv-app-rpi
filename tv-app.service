@@ -1,0 +1,22 @@
+[Unit]
+Description=TV App for Raspberry Pi
+After=network.target
+
+[Service]
+Type=simple
+User=kurima
+Group=kurima
+Environment="TV_APP_CONFIG=/home/kurima/src/tv-app-rpi/config.toml"
+WorkingDirectory=/home/kurima/src/tv-app-rpi
+ExecStart=/home/kurima/src/tv-app-rpi/venv/bin/python -m tvapp.main
+StandardInput=tty
+StandardOutput=tty
+StandardError=journal
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,7 @@
+# Python dependencies for tv-app-rpi
+
+# Linux input event handling for USB remotes.
+evdev>=1.6.0
+
+# TOML parser for Python < 3.11.
+tomli>=2.0.0; python_version < "3.11"

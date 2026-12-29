@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+
+# Virtual environment
+venv/
+.env
+
+# Temporary files
+*.log
+*.swp
+*.swo
+*~
+
+# MPV IPC socket
+tv-app-rpi-mpv.sock

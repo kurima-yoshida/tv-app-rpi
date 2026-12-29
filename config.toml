@@ -1,0 +1,31 @@
+# tv-app-rpi configuration
+
+[epgstation]
+base_url = "http://192.168.10.120:8888"
+timeout = 10
+max_retries = 3
+retry_delay = 1.0
+
+[player]
+command = "mpv"
+fullscreen = true
+vo = "gpu"
+gpu_context = "drm"
+hwdec = "mmal"
+cache = true
+cache_secs = 5.0
+stream_modes = [0, 1, 2]
+
+[input]
+# Read keyboard events from the terminal (used in the channel list UI).
+keyboard = true
+# Read from Linux evdev devices. Required for USB remote control operation
+# while MPV owns the display.
+evdev = true
+# Explicit path to the input device (e.g. "/dev/input/event0").
+# If omitted, the first device with cursor/enter keys is selected automatically.
+# evdev_device = "/dev/input/event0"
+
+[ui]
+# Seconds between automatic channel list refreshes while in the UI.
+refresh_interval = 60
