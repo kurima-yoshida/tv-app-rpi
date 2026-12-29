@@ -1,10 +1,22 @@
 #!/bin/bash
 set -e
 
-PROJECT_DIR="/home/kurima/src/tv-app-rpi"
+PROJECT_DIR=$(cd "$(dirname "$0")" && pwd)
 CONFIG_PATH="$PROJECT_DIR/config.toml"
 
+# Determine the user/group that will run the service.
+# If this script is invoked via sudo, use the original user.
+if [ -n "$SUDO_USER" ]; then
+    INSTALL_USER="$SUDO_USER"
+    INSTALL_GROUP=$(id -gn "$SUDO_USER")
+else
+    INSTALL_USER="$USER"
+    INSTALL_GROUP=$(id -gn)
+fi
+
 echo "=== tv-app-rpi installer ==="
+echo "Project directory: $PROJECT_DIR"
+echo "Installing for user: $INSTALL_USER"
 
 # Update package list
 sudo apt-get update
@@ -18,7 +30,7 @@ sudo apt-get install -y \
     libmpv-dev
 
 # Add the user to the input group so evdev can read /dev/input/* without root.
-sudo usermod -aG input "$USER"
+sudo usermod -aG input "$INSTALL_USER"
 
 # Create Python virtual environment
 python3 -m venv "$PROJECT_DIR/venv"
@@ -36,8 +48,15 @@ url=${url:-$EPGSTATION_BASE_URL_DEFAULT}
 sed -i "s|base_url = \"http://192.168.10.120:8888\"|base_url = \"$url\"|" "$CONFIG_PATH"
 echo "Updated $CONFIG_PATH with base_url=$url"
 
-# Install systemd service
-sudo cp "$PROJECT_DIR/tv-app.service" /etc/systemd/system/tv-app.service
+# Generate and install systemd service using the current user/group and install path
+SERVICE_FILE=$(mktemp)
+sed -e "s|@USER@|$INSTALL_USER|g" \
+    -e "s|@GROUP@|$INSTALL_GROUP|g" \
+    -e "s|@PROJECT_DIR@|$PROJECT_DIR|g" \
+    "$PROJECT_DIR/tv-app.service" > "$SERVICE_FILE"
+
+sudo cp "$SERVICE_FILE" /etc/systemd/system/tv-app.service
+rm -f "$SERVICE_FILE"
 sudo systemctl daemon-reload
 sudo systemctl enable tv-app.service
 
@@ -47,4 +66,5 @@ echo "You must log out and log back in (or reboot) for the 'input' group change 
 echo "After that, start the service with: sudo systemctl start tv-app"
 echo ""
 echo "To run manually for testing:"
-echo "  $PROJECT_DIR/venv/bin/python -m tvapp.main"
+echo "  cd $PROJECT_DIR"
+echo "  ./venv/bin/python -m tvapp.main"

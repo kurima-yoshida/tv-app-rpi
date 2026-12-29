@@ -9,6 +9,7 @@ import queue
 import signal
 import sys
 import time
+from pathlib import Path
 
 from tvapp.api import EPGStationClient, APIError
 from tvapp.config import load_config
@@ -212,8 +213,14 @@ class TVApp:
             curses.endwin()
 
 
+def _default_config_path():
+    """Return the config.toml path next to the tvapp package."""
+    project_root = Path(__file__).resolve().parent.parent
+    return str(project_root / "config.toml")
+
+
 def main():
-    config_path = os.environ.get("TV_APP_CONFIG", "/home/kurima/src/tv-app-rpi/config.toml")
+    config_path = os.environ.get("TV_APP_CONFIG", _default_config_path())
     config = load_config(config_path)
 
     # Ignore SIGTSTP to prevent accidental suspend when running on TTY.

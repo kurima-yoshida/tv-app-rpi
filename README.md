@@ -27,13 +27,15 @@ Raspberry Pi Zero 2W / Raspberry Pi 4 向けの EPGStation ライブ視聴専用
 
 ## インストール
 
-1. 本リポジトリを `/home/kurima/src/tv-app-rpi/` に配置します。
+1. 本リポジトリを任意の場所に配置します（例: `/opt/tv-app-rpi/`、ホームディレクトリ以下など）。
 2. `install.sh` を実行します。
 
 ```bash
-cd /home/kurima/src/tv-app-rpi/
+cd /path/to/tv-app-rpi/
 ./install.sh
 ```
+
+`install.sh` は自身の配置ディレクトリを自動的に検出し、実行したユーザーでサービスをセットアップします。
 
 インストール中に EPGStation の URL を尋ねられるので、実際の URL を入力してください。
 
@@ -53,7 +55,7 @@ sudo systemctl enable tv-app
 ## 手動での実行
 
 ```bash
-cd /home/kurima/src/tv-app-rpi/
+cd /path/to/tv-app-rpi/
 ./venv/bin/python -m tvapp.main
 ```
 

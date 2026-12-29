@@ -4,11 +4,11 @@ After=network.target
 
 [Service]
 Type=simple
-User=kurima
-Group=kurima
-Environment="TV_APP_CONFIG=/home/kurima/src/tv-app-rpi/config.toml"
-WorkingDirectory=/home/kurima/src/tv-app-rpi
-ExecStart=/home/kurima/src/tv-app-rpi/venv/bin/python -m tvapp.main
+User=@USER@
+Group=@GROUP@
+Environment="TV_APP_CONFIG=@PROJECT_DIR@/config.toml"
+WorkingDirectory=@PROJECT_DIR@
+ExecStart=@PROJECT_DIR@/venv/bin/python -m tvapp.main
 StandardInput=tty
 StandardOutput=tty
 StandardError=journal
