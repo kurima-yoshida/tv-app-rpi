@@ -17,6 +17,8 @@ class MPVPlayer:
         self.config = config
         self.process = None
         self.ipc_socket = None
+        self._log_path = None
+        self._log_file = None
 
     def start(self, channel_id, channel_name="", program_name=""):
         """Start mpv and begin playback of the given channel."""
@@ -33,22 +35,36 @@ class MPVPlayer:
         cmd = self._build_command(self.ipc_socket)
         url = self._build_url(channel_id)
 
+        # Capture mpv stderr to a log file so startup failures can be diagnosed.
+        self._log_path = os.path.join(tempfile.gettempdir(), "tv-app-rpi-mpv.log")
+        self._log_file = open(self._log_path, "w")
+
         # Start mpv with the first stream URL.
         self.process = subprocess.Popen(
             cmd + [url],
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            stderr=self._log_file,
         )
 
         # Wait for IPC socket to become available.
+        socket_appeared = False
         for _ in range(50):
             if os.path.exists(self.ipc_socket):
+                socket_appeared = True
+                break
+            # If mpv exited early, stop waiting immediately.
+            if self.process.poll() is not None:
                 break
             time.sleep(0.05)
-        else:
+
+        if not socket_appeared:
             self.stop()
-            raise PlayerError("mpv IPC socket did not appear")
+            log_tail = self._read_log_tail()
+            msg = "mpv IPC socket did not appear"
+            if log_tail:
+                msg += f"\nmpv log:\n{log_tail}"
+            raise PlayerError(msg)
 
         self.show_text(f"{channel_name}\n{program_name}", duration_ms=3000)
 
@@ -80,6 +96,12 @@ class MPVPlayer:
             except OSError:
                 pass
         self.ipc_socket = None
+        if self._log_file is not None:
+            try:
+                self._log_file.close()
+            except OSError:
+                pass
+            self._log_file = None
 
     def is_running(self):
         return self.process is not None and self.process.poll() is None
@@ -120,8 +142,8 @@ class MPVPlayer:
             cmd.append("--cache=no")
 
         # Keep UI minimal and disable interactive terminal handling.
+        # --really-quiet is omitted so that startup errors are captured in the log.
         cmd.extend([
-            "--really-quiet",
             "--no-terminal",
             "--idle=no",
             "--force-window=immediate",
@@ -136,6 +158,16 @@ class MPVPlayer:
         mode = modes[0] if modes else 0
         base_url = self.config.get("epgstation", {}).get("base_url", "http://192.168.10.120:8888")
         return f"{base_url}/api/streams/live/{channel_id}/m2ts?mode={mode}"
+
+    def _read_log_tail(self, lines=20):
+        """Return the last few lines of the mpv stderr log, if available."""
+        if not self._log_path or not os.path.exists(self._log_path):
+            return ""
+        try:
+            with open(self._log_path, "r") as f:
+                return "".join(f.readlines()[-lines:])
+        except OSError:
+            return ""
 
     def _send_command(self, *args):
         if not self.ipc_socket or not os.path.exists(self.ipc_socket):

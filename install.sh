@@ -32,7 +32,8 @@ sudo apt-get install -y \
     libmpv-dev
 
 # Add the user to the input group so evdev can read /dev/input/* without root.
-sudo usermod -aG input "$INSTALL_USER"
+# Also add to the video group for DRM/KMS access used by mpv.
+sudo usermod -aG input,video "$INSTALL_USER"
 
 # Create Python virtual environment
 python3 -m venv "$PROJECT_DIR/venv"
