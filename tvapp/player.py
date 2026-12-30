@@ -147,6 +147,9 @@ class MPVPlayer:
         if hwdec:
             cmd.extend(["--hwdec", hwdec])
 
+        if cfg.get("deinterlace"):
+            cmd.append("--deinterlace")
+
         if cfg.get("cache", True):
             cache_secs = cfg.get("cache_secs", 5.0)
             cmd.extend([

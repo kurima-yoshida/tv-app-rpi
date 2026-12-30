@@ -11,10 +11,10 @@ command = "mpv"
 fullscreen = true
 vo = "gpu"
 gpu_context = "drm"
-# Use software decoding by default for broad compatibility.
-# On Raspberry Pi OS / DietPi Bookworm, "mmal" has been removed.
-# You can try "drm-copy" for hardware-assisted decoding if it is available.
-hwdec = "no"
+# Hardware decoding for Raspberry Pi 4 on modern Debian/DietPi.
+# "mmal" has been removed; use "drm-copy" for V4L2 hardware decoding.
+# Set to "no" to disable hardware decoding if you encounter issues.
+hwdec = "drm-copy"
 cache = true
 cache_secs = 5.0
 stream_modes = [0, 1, 2]

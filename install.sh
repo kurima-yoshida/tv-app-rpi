@@ -35,6 +35,37 @@ sudo apt-get install -y \
 # Also add to the video group for DRM/KMS access used by mpv.
 sudo usermod -aG input,video "$INSTALL_USER"
 
+# Enable the KMS/DRM GPU overlay required by mpv --gpu-context=drm.
+# Raspberry Pi OS Bookworm+ uses /boot/firmware/config.txt; older releases use /boot/config.txt.
+REBOOT_NEEDED=0
+if [ -f /boot/firmware/config.txt ]; then
+    BOOT_CONFIG=/boot/firmware/config.txt
+elif [ -f /boot/config.txt ]; then
+    BOOT_CONFIG=/boot/config.txt
+else
+    BOOT_CONFIG=""
+fi
+
+if [ -n "$BOOT_CONFIG" ]; then
+    if grep -qE '^dtoverlay=vc4-fkms-v3d' "$BOOT_CONFIG"; then
+        echo "Switching from fkms to kms GPU overlay in $BOOT_CONFIG"
+        sudo cp "$BOOT_CONFIG" "$BOOT_CONFIG.bak.$(date +%Y%m%d%H%M%S)"
+        sudo sed -i 's/^dtoverlay=vc4-fkms-v3d/dtoverlay=vc4-kms-v3d/' "$BOOT_CONFIG"
+        REBOOT_NEEDED=1
+    elif ! grep -qE '^dtoverlay=vc4-kms-v3d' "$BOOT_CONFIG"; then
+        echo "Enabling KMS/DRM GPU overlay in $BOOT_CONFIG"
+        sudo cp "$BOOT_CONFIG" "$BOOT_CONFIG.bak.$(date +%Y%m%d%H%M%S)"
+        sudo sh -c "printf '\n# Enable KMS/DRM for mpv GPU context\ndtoverlay=vc4-kms-v3d\n' >> '$BOOT_CONFIG'"
+        REBOOT_NEEDED=1
+    fi
+    if ! grep -qE '^gpu_mem=' "$BOOT_CONFIG"; then
+        sudo sh -c "printf 'gpu_mem=128\n' >> '$BOOT_CONFIG'"
+    fi
+else
+    echo "WARNING: Could not find /boot/firmware/config.txt or /boot/config.txt."
+    echo "         Make sure KMS/DRM is enabled (dtoverlay=vc4-kms-v3d) for mpv to work."
+fi
+
 # Create Python virtual environment
 python3 -m venv "$PROJECT_DIR/venv"
 
@@ -65,7 +96,10 @@ sudo systemctl enable tv-app.service
 
 echo ""
 echo "Installation complete."
-echo "You must log out and log back in (or reboot) for the 'input' group change to take effect."
+if [ "$REBOOT_NEEDED" -eq 1 ]; then
+    echo "A reboot is required to enable the KMS/DRM GPU overlay."
+fi
+echo "You must log out and log back in (or reboot) for the 'input' and 'video' group changes to take effect."
 echo "After that, start the service with: sudo systemctl start tv-app"
 echo ""
 echo "To run manually for testing:"
