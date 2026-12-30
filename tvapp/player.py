@@ -37,7 +37,7 @@ class MPVPlayer:
 
         # Capture mpv stderr to a log file so startup failures can be diagnosed.
         self._log_path = os.path.join(tempfile.gettempdir(), "tv-app-rpi-mpv.log")
-        self._log_file = open(self._log_path, "w")
+        self._log_file = open(self._log_path, "w", buffering=1)
 
         # Start mpv with the first stream URL.
         self.process = subprocess.Popen(
@@ -59,11 +59,26 @@ class MPVPlayer:
             time.sleep(0.05)
 
         if not socket_appeared:
-            self.stop()
+            # Give mpv a moment to flush any remaining stderr output.
+            if self.process is not None:
+                try:
+                    self.process.wait(timeout=0.5)
+                except subprocess.TimeoutExpired:
+                    pass
+            if self._log_file is not None:
+                self._log_file.flush()
             log_tail = self._read_log_tail()
+            exit_code = self.process.poll() if self.process is not None else None
+            cmd_str = " ".join(cmd + [url])
             msg = "mpv IPC socket did not appear"
+            msg += f"\ncommand: {cmd_str}"
+            if exit_code is not None:
+                msg += f"\nexit code: {exit_code}"
             if log_tail:
                 msg += f"\nmpv log:\n{log_tail}"
+            else:
+                msg += "\nmpv log: (empty)"
+            self.stop()
             raise PlayerError(msg)
 
         self.show_text(f"{channel_name}\n{program_name}", duration_ms=3000)
@@ -143,11 +158,13 @@ class MPVPlayer:
 
         # Keep UI minimal and disable interactive terminal handling.
         # --really-quiet is omitted so that startup errors are captured in the log.
+        log_file = os.path.join(tempfile.gettempdir(), "tv-app-rpi-mpv-debug.log")
         cmd.extend([
             "--no-terminal",
             "--idle=no",
             "--force-window=immediate",
             f"--input-ipc-server={ipc_socket}",
+            f"--log-file={log_file}",
         ])
 
         return cmd
